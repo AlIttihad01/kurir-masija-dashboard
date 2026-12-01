@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102b50">
+<title>KURIR MASIJA — MSA GROUP</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#172033}
+header{background:#102b50;color:#fff;padding:24px 16px;text-align:center}header h1{margin:0;font-size:28px;letter-spacing:1px}header p{margin:8px 0 0;color:#dbeafe}
+main{max-width:960px;margin:28px auto;padding:0 16px}.panel,.stat{background:#fff;border-radius:14px;padding:22px;box-shadow:0 5px 24px #102b5012}
+.auth{max-width:440px;margin:40px auto}.auth h2{text-align:center;color:#102b50}label{display:block;font-weight:700;margin:14px 0 6px}
+input{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:8px;font-size:16px}
+button{border:0;border-radius:8px;padding:13px 18px;background:#e99b26;color:#102b50;font-weight:700;cursor:pointer;margin-top:16px}
+button.secondary{background:#e2e8f0;color:#172033}.full{width:100%}.muted{color:#64748b;font-size:14px}.hidden{display:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:18px 0}.stat strong{display:block;font-size:25px;color:#102b50;margin-top:8px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.notice{padding:12px;border-radius:8px;background:#eff6ff;color:#1e40af;margin-top:14px}
+table{width:100%;border-collapse:collapse;margin-top:14px}td,th{text-align:left;padding:11px;border-bottom:1px solid #e2e8f0;font-size:14px}
+footer{text-align:center;color:#64748b;font-size:12px;padding:28px}
+</style></head>
+<body>
+<header><h1>KURIR MASIJA</h1><p>LAYANAN ANTAR & KURIR · MSA GROUP</p></header>
+<main>
+<section id="login" class="panel auth">
+<h2>Masuk KURIR MASIJA</h2><p class="muted" style="text-align:center">Gunakan akun yang telah terdaftar.</p>
+<form id="loginForm"><label>Email</label><input id="email" type="email" autocomplete="username" required placeholder="nama@email.com">
+<label>Password</label><input id="password" type="password" autocomplete="current-password" required placeholder="Password">
+<button class="full" type="submit">LOGIN</button></form><p id="loginMsg" class="muted" role="status"></p>
+</section>
+<section id="dashboard" class="hidden">
+<div class="panel top"><div><h2 style="margin:0;color:#102b50">Dasbor KURIR MASIJA</h2><p id="identity" class="muted"></p></div><button id="logout" class="secondary">Keluar</button></div>
+<div class="grid"><div class="stat">Total pesanan<strong id="total">—</strong></div><div class="stat">Pesanan menunggu<strong id="pending">—</strong></div><div class="stat">Pesanan selesai<strong id="done">—</strong></div></div>
+<div class="panel"><h3>Pesanan terbaru</h3><p id="loadMsg" class="muted">Memuat data pesanan...</p><div style="overflow-x:auto"><table><thead><tr><th>No. Pesanan</th><th>Status</th><th>Total</th></tr></thead><tbody id="orders"></tbody></table></div></div>
+<div class="notice">Pembagian komisi dihitung dari ongkos jasa: MSA Group 13%, Admin 7%, Kurir 80% — bukan dari harga barang.</div>
+</section>
+</main><footer>© 2026 KURIR MASIJA — MSA GROUP</footer>
+<script>
+const SUPABASE_URL='https://eekzdsxqcotkhgdznmwq.supabase.co';
+const SUPABASE_KEY='sb_publishable_wU7FaFYoXEfD8z9xYiomhw_NqxHqG6r';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const el=id=>document.getElementById(id);
+const rupiah=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n||0));
+function showMessage(t){el('loginMsg').textContent=t}
+async function loadDashboard(user){
+ el('login').classList.add('hidden');el('dashboard').classList.remove('hidden');
+ const {data:profile,error:pe}=await db.from('profiles').select('full_name,role').eq('id',user.id).maybeSingle();
+ if(pe){el('identity').textContent='Akun masuk; profil belum dapat dibaca: '+pe.message;return}
+ el('identity').textContent=(profile?.full_name||user.email)+' · '+(profile?.role||'pengguna');
+ const {data:orders,error}=await db.from('orders').select('order_number,status,total_amount').order('created_at',{ascending:false}).limit(100);
+ if(error){el('loadMsg').textContent='Data pesanan belum dapat dimuat: '+error.message;return}
+ const rows=orders||[];el('total').textContent=rows.length;
+ el('pending').textContent=rows.filter(x=>x.status==='pending').length;
+ el('done').textContent=rows.filter(x=>x.status==='delivered').length;
+ el('loadMsg').textContent=rows.length?'Menampilkan maksimal 100 pesanan terbaru.':'Belum ada pesanan.';
+ el('orders').innerHTML=rows.map(x=>'<tr><td>'+String(x.order_number||'-').replace(/[<>]/g,'')+'</td><td>'+String(x.status||'-').replace(/[<>]/g,'')+'</td><td>'+rupiah(x.total_amount)+'</td></tr>').join('');
+}
+el('loginForm').addEventListener('submit',async e=>{e.preventDefault();showMessage('Memeriksa akun...');const {data,error}=await db.auth.signInWithPassword({email:el('email').value.trim(),password:el('password').value});if(error){showMessage('Login gagal: '+error.message);return}await loadDashboard(data.user)});
+el('logout').addEventListener('click',async()=>{await db.auth.signOut();el('dashboard').classList.add('hidden');el('login').classList.remove('hidden');showMessage('Anda telah keluar.')});
+db.auth.getSession().then(({data})=>{if(data.session)loadDashboard(data.session.user)});
+</script></body></html>
