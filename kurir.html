@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102b50"><title>Kurir MASIJA — MSA GROUP</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#102b50;--gold:#efa52c;--bg:#f1f5f9;--muted:#64748b}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#172033;font:15px Arial,sans-serif}header{background:var(--navy);color:white;padding:20px 16px;text-align:center}header h1{font-size:22px;margin:0}header p{margin:6px 0 0;color:#dbeafe;font-size:13px}main{max-width:900px;margin:20px auto;padding:0 14px}.panel,.card,.stat{background:white;border-radius:14px;padding:17px;margin-bottom:14px;box-shadow:0 4px 16px #102b5010}.login{max-width:420px;margin:38px auto}.login h2{color:var(--navy);text-align:center}label{display:block;font-weight:bold;margin:13px 0 6px}input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font-size:15px}button{border:0;border-radius:9px;padding:11px 14px;background:var(--gold);color:var(--navy);font-weight:bold;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}.secondary{background:#e2e8f0;color:#172033}.full{width:100%;margin-top:16px}.hidden{display:none!important}.muted{color:var(--muted);font-size:13px}.msg{margin-top:12px;color:#b45309;line-height:1.45}.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.nav{display:flex;gap:8px;margin:15px 0;flex-wrap:wrap}.nav button{background:#dbeafe}.nav button.active{background:var(--navy);color:white}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat span{font-size:12px;color:var(--muted)}.stat strong{display:block;font-size:20px;color:var(--navy);margin-top:7px}.order h3{margin:0 0 8px;color:var(--navy)}.row{display:flex;justify-content:space-between;gap:12px;margin:7px 0;align-items:flex-start}.earning{font-size:18px;font-weight:bold;color:#166534}.pill{display:inline-block;background:#e2e8f0;border-radius:30px;padding:5px 9px;font-size:12px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.notice{background:#eff6ff;color:#1e40af;border-radius:9px;padding:12px;line-height:1.5}.empty{text-align:center;padding:25px;color:var(--muted)}a{color:#dbeafe}@media(min-width:650px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><h1>KURIR MASIJA</h1><p>MSA GROUP · Aplikasi Mitra Kurir</p></header>
+<main>
+<section id="loginPanel" class="panel login">
+<h2>Masuk Akun Kurir</h2><p class="muted" style="text-align:center">Gunakan email dan kata sandi akun yang telah diaktifkan sebagai kurir.</p>
+<label for="email">Email</label><input id="email" type="email" autocomplete="username" placeholder="nama@email.com">
+<label for="password">Kata sandi</label><input id="password" type="password" autocomplete="current-password" placeholder="Kata sandi">
+<button id="loginBtn" class="full">Masuk</button><div id="loginMsg" class="msg"></div>
+</section>
+<section id="appPanel" class="hidden">
+<div class="panel top"><div><strong id="courierName">Mitra Kurir</strong><div class="muted" id="courierEmail"></div></div><button id="logoutBtn" class="secondary">Keluar</button></div>
+<div class="stats"><div class="stat"><span>Pesanan tersedia</span><strong id="availableCount">0</strong></div><div class="stat"><span>Pesanan saya aktif</span><strong id="activeCount">0</strong></div><div class="stat"><span>Pendapatan kurir aktif</span><strong id="activeEarning">Rp0</strong></div></div>
+<div class="nav"><button id="availableTab" class="active">Pesanan tersedia</button><button id="mineTab">Pesanan saya</button></div>
+<div id="notice" class="notice">Bagian ini menampilkan pesanan yang tersedia dan pesanan yang sudah diterima.</div>
+<div id="orders"></div>
+</section>
+</main>
+<script>
+const SUPABASE_URL='https://eekzdsxqcotkhgdznmwq.supabase.co';
+const SUPABASE_KEY='sb_publishable_wU7FaFYoXEfD8z9xYiomhw_NqxHqG6r';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+const money=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n||0));
+let currentUser=null, currentTab='available', available=[], mine=[];
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function message(el,msg){$(el).textContent=msg||''}
+function setTab(tab){currentTab=tab;$('availableTab').classList.toggle('active',tab==='available');$('mineTab').classList.toggle('active',tab==='mine');render();}
+function render(){
+ const list=currentTab==='available'?available:mine, root=$('orders');root.innerHTML='';
+ if(!list.length){root.innerHTML='<div class="panel empty">'+(currentTab==='available'?'Belum ada pesanan tersedia. Silakan muat ulang beberapa saat lagi.':'Belum ada pesanan yang Anda terima.')+'</div>';return;}
+ list.forEach(o=>{
+  const status=o.status||'pending';
+  let next=status==='accepted'?'picked_up':status==='picked_up'?'on_delivery':status==='on_delivery'?'delivered':null;
+  const statusText={pending:'Menunggu kurir',accepted:'Diterima',picked_up:'Barang dijemput',on_delivery:'Dalam perjalanan',delivered:'Selesai'}[status]||status;
+  const card=document.createElement('article');card.className='card order';
+  card.innerHTML='<div class="row"><h3>'+esc(o.nomor_pesanan||o.order_number||'Pesanan')+'</h3><span class="pill">'+esc(statusText)+'</span></div>'+
+   '<div class="muted">'+esc(o.service_name||'Layanan MASIJA')+'</div>'+
+   '<div class="row"><span class="muted">Jemput</span><strong style="text-align:right">'+esc(o.alamat_penjemputan||o.pickup_address||'-')+'</strong></div>'+
+   '<div class="row"><span class="muted">Tujuan</span><strong style="text-align:right">'+esc(o.alamat_tujuan||o.destination_address||'-')+'</strong></div>'+
+   '<div class="row"><span class="muted">Barang / catatan</span><span style="text-align:right">'+esc(o.deskripsi_barang||o.item_description||'-')+'</span></div>'+
+   '<div class="row"><span class="muted">Pendapatan kurir</span><span class="earning">'+money(o.pendapatan_kurir??o.courier_earning)+'</span></div>'+
+   '<div class="actions">'+(currentTab==='available'?'<button data-accept="'+esc(o.order_id)+'">Ambil Pesanan</button>':next?'<button data-next="'+esc(o.id)+'" data-status="'+next+'">'+(next==='picked_up'?'Konfirmasi Barang Dijemput':next==='on_delivery'?'Mulai Antar':'Selesaikan Pesanan')+'</button>':'<span class="pill">Pesanan selesai</span>')+'</div>';
+  root.appendChild(card);
+ });
+ root.querySelectorAll('[data-accept]').forEach(b=>b.onclick=()=>acceptOrder(b.dataset.accept,b));
+ root.querySelectorAll('[data-next]').forEach(b=>b.onclick=()=>updateStatus(b.dataset.next,b.dataset.status,b));
+}
+async function loadAvailable(){
+ const {data,error}=await db.rpc('daftar_pesanan_tersedia');
+ if(error)throw error;
+ const serviceIds=[...new Set((data||[]).map(x=>x.service_id).filter(Boolean))];
+ let names={};
+ if(serviceIds.length){const {data:sv}=await db.from('services').select('id,service_name').in('id',serviceIds);(sv||[]).forEach(x=>names[x.id]=x.service_name);}
+ available=(data||[]).map(x=>({...x,service_name:names[x.service_id]||'Layanan MASIJA'}));
+}
+async function loadMine(){
+ const {data,error}=await db.from('orders').select('id,order_number,status,courier_earning,pickup_address,destination_address,item_description,created_at,service_id').eq('courier_id',currentUser.id).in('status',['accepted','picked_up','on_delivery','delivered']).order('created_at',{ascending:false});
+ if(error)throw error;
+ const ids=[...new Set((data||[]).map(x=>x.service_id).filter(Boolean))];let names={};
+ if(ids.length){const {data:sv}=await db.from('services').select('id,service_name').in('id',ids);(sv||[]).forEach(x=>names[x.id]=x.service_name);}
+ mine=(data||[]).map(x=>({...x,service_name:names[x.service_id]||'Layanan MASIJA'}));
+}
+async function refresh(){
+ $('orders').innerHTML='<div class="panel empty">Memuat pesanan…</div>';
+ try{await Promise.all([loadAvailable(),loadMine()]);
+ $('availableCount').textContent=available.length;
+ const active=mine.filter(x=>x.status!=='delivered');$('activeCount').textContent=active.length;
+ $('activeEarning').textContent=money(active.reduce((s,x)=>s+Number(x.courier_earning||0),0));
+ $('notice').textContent='Bagian kurir menerima 80% dari ongkos jasa. Pembagian dihitung dari ongkos jasa, bukan harga barang atau makanan.';
+ render();
+ }catch(e){$('orders').innerHTML='<div class="panel msg">'+esc(e.message||'Gagal memuat data pesanan')+'</div>';}
+}
+async function acceptOrder(id,btn){
+ btn.disabled=true;btn.textContent='Memproses…';
+ const {data,error}=await db.rpc('terima_pesanan',{p_order_id:id});
+ if(error){alert(error.message);btn.disabled=false;btn.textContent='Ambil Pesanan';return;}
+ alert(data?.message||'Pesanan berhasil diterima.');setTab('mine');await refresh();
+}
+async function updateStatus(id,status,btn){
+ const labels={picked_up:'Barang sudah dijemput?',on_delivery:'Mulai mengantarkan pesanan?',delivered:'Pesanan sudah diterima pelanggan?'};
+ if(!confirm(labels[status]||'Perbarui status pesanan?'))return;
+ btn.disabled=true;
+ const {data,error}=await db.rpc('ubah_status_pesanan_kurir',{p_order_id:id,p_status_baru:status,p_catatan:null});
+ if(error){alert(error.message);btn.disabled=false;return;}
+ alert(data?.message||'Status diperbarui.');await refresh();
+}
+async function showSession(session){
+ if(!session){$('loginPanel').classList.remove('hidden');$('appPanel').classList.add('hidden');return;}
+ const {data:{user},error:userError}=await db.auth.getUser();
+ if(userError||!user){$('loginPanel').classList.remove('hidden');$('appPanel').classList.add('hidden');return;}
+ const {data:profile,error}=await db.from('profiles').select('full_name,role').eq('id',user.id).single();
+ if(error){await db.auth.signOut();message('loginMsg','Tidak dapat membaca profil akun: '+error.message);return;}
+ if(profile.role!=='courier'){await db.auth.signOut();message('loginMsg','Akun ini belum diaktifkan sebagai Kurir. Silakan hubungi Admin/Owner MSA GROUP.');return;}
+ currentUser=user;$('courierName').textContent=profile.full_name||'Mitra Kurir';$('courierEmail').textContent=user.email||'';
+ $('loginPanel').classList.add('hidden');$('appPanel').classList.remove('hidden');await refresh();
+}
+$('loginBtn').onclick=async()=>{
+ message('loginMsg','Memeriksa akun…');$('loginBtn').disabled=true;
+ const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+ $('loginBtn').disabled=false;
+ if(error){message('loginMsg',error.message);return;}
+ await showSession(data.session);
+};
+$('logoutBtn').onclick=async()=>{await db.auth.signOut();currentUser=null;available=[];mine=[];setTab('available');await showSession(null);};
+$('availableTab').onclick=()=>setTab('available');$('mineTab').onclick=()=>setTab('mine');
+db.auth.onAuthStateChange((_event,session)=>{if(session&&!currentUser)setTimeout(()=>showSession(session),0);});
+(async()=>{const {data:{session}}=await db.auth.getSession();if(session)await showSession(session);})();
+</script>
+</body></html>
