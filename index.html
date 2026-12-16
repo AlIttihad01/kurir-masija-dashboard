@@ -61,34 +61,33 @@ async function loadCourierApplications(){
 async function reviewCourierApplication(app,decision,button){
  const action=decision==='approved'?'menyetujui':'menolak';
  if(!confirm('Apakah Anda yakin '+action+' pendaftaran '+app.full_name+'?'))return;
- button.disabled=true;button.textContent='Memproses…';message('courierAppsMsg','Memeriksa sesi login Owner…');
- try {
-  let {data:sessionData,error:sessionError}=await db.auth.getSession();
-  if(sessionError) throw sessionError;
-  if(!sessionData.session || !sessionData.session.access_token){
-   const refreshed=await db.auth.refreshSession();
-   if(refreshed.error) throw new Error('Sesi login tidak aktif. Silakan keluar dari Dashboard, login kembali sebagai Owner, lalu coba Setujui. '+refreshed.error.message);
-   sessionData={session:refreshed.data.session};
-  }
-  if(!sessionData.session || !sessionData.session.access_token) throw new Error('Sesi Owner tidak ditemukan. Silakan login ulang.');
-  const {data:authData,error:authError}=await db.auth.getUser(sessionData.session.access_token);
-  if(authError || !authData.user) throw new Error('Token login Owner tidak valid. Silakan login ulang.');
-  if(authData.user.id!==currentUser?.id) throw new Error('Akun yang aktif berubah. Silakan keluar dan login kembali sebagai Owner.');
-  message('courierAppsMsg','Sesi Owner terverifikasi. Mengirim persetujuan…');
-  const approvalDb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
-   auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},
-   global:{headers:{Authorization:'Bearer '+sessionData.session.access_token}}
+ const ownerPassword=prompt('Untuk keamanan, masukkan ulang kata sandi akun Owner ('+(currentUser?.email||'')+'). Kata sandi tidak disimpan.');
+ if(ownerPassword===null)return;
+ if(!ownerPassword){alert('Kata sandi Owner wajib diisi.');return;}
+ button.disabled=true;button.textContent='Memproses…';message('courierAppsMsg','Memverifikasi ulang akun Owner…');
+ let approvalDb=null;
+ try{
+  approvalDb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+   auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}
   });
-  const {data:approvalData,error:approvalError}=await approvalDb.rpc('review_courier_application',{
+  const {data:loginData,error:loginError}=await approvalDb.auth.signInWithPassword({
+   email:currentUser.email,password:ownerPassword
+  });
+  if(loginError)throw new Error('Verifikasi Owner gagal: '+loginError.message);
+  if(!loginData.user||loginData.user.id!==currentUser.id)throw new Error('Akun yang diverifikasi bukan akun Owner yang sedang membuka Dashboard.');
+  message('courierAppsMsg','Akun Owner terverifikasi. Memproses keputusan…');
+  const {error:approvalError}=await approvalDb.rpc('review_courier_application',{
    p_application_id:app.id,p_decision:decision
   });
-  if(approvalError) throw approvalError;
- } catch(error) {
+  if(approvalError)throw approvalError;
+ }catch(error){
   message('courierAppsMsg','Gagal: '+(error.message||error));
   alert('Belum berhasil memproses pendaftaran: '+(error.message||error));
   button.disabled=false;button.textContent=decision==='approved'?'Setujui':'Tolak';
+  if(approvalDb)await approvalDb.auth.signOut();
   return;
  }
+ if(approvalDb)await approvalDb.auth.signOut();
  alert(decision==='approved'?'Pendaftaran disetujui. Akun kini aktif sebagai Kurir.':'Pendaftaran ditolak.');
  await loadCourierApplications();await loadPeople();
 }
