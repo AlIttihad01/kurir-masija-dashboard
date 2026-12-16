@@ -48,10 +48,10 @@ async function loadCourierApplications(){
   cell(tr,app.status==='pending'?'Menunggu':app.status==='approved'?'Disetujui':'Ditolak');
   const td=document.createElement('td');
   if(app.status==='pending'&&currentRole==='owner'){
-   const approve=document.createElement('button');approve.textContent='Setujui';approve.style.marginRight='6px';
-   approve.addEventListener('click',()=>reviewCourierApplication(app,'approved',approve));
-   const reject=document.createElement('button');reject.textContent='Tolak';reject.className='secondary';
-   reject.addEventListener('click',()=>reviewCourierApplication(app,'rejected',reject));
+   const approve=document.createElement('button');approve.type='button';approve.textContent='Setujui';approve.style.marginRight='6px';
+   approve.onclick=async()=>{message('courierAppsMsg','Tombol Setujui diklik. Memproses '+app.full_name+'…');try{await reviewCourierApplication(app,'approved',approve);}catch(e){message('courierAppsMsg','Kesalahan saat menyetujui: '+(e?.message||e));alert('Kesalahan: '+(e?.message||e));}};
+   const reject=document.createElement('button');reject.type='button';reject.textContent='Tolak';reject.className='secondary';
+   reject.onclick=async()=>{message('courierAppsMsg','Tombol Tolak diklik. Memproses '+app.full_name+'…');try{await reviewCourierApplication(app,'rejected',reject);}catch(e){message('courierAppsMsg','Kesalahan saat menolak: '+(e?.message||e));alert('Kesalahan: '+(e?.message||e));}};
    td.append(approve,reject);
   } else td.textContent=app.status==='pending'?'Menunggu keputusan Owner':'—';
   tr.appendChild(td);$('courierAppsRows').appendChild(tr);
@@ -61,10 +61,10 @@ async function loadCourierApplications(){
 async function reviewCourierApplication(app,decision,button){
  const action=decision==='approved'?'menyetujui':'menolak';
  if(!confirm('Apakah Anda yakin '+action+' pendaftaran '+app.full_name+'?'))return;
- button.disabled=true;button.textContent='Memproses…';
+ button.disabled=true;button.textContent='Memproses…';message('courierAppsMsg','Mengirim keputusan ke database…');
  const {error}=await db.rpc('review_courier_application',{p_application_id:app.id,p_decision:decision});
  if(error){
-  alert('Belum berhasil memproses pendaftaran: '+error.message);
+  message('courierAppsMsg','Gagal: '+error.message);alert('Belum berhasil memproses pendaftaran: '+error.message);
   button.disabled=false;button.textContent=decision==='approved'?'Setujui':'Tolak';
   return;
  }
