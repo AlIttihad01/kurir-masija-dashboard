@@ -22,6 +22,7 @@
 <div id="confirmField" class="hidden"><label for="confirmPassword">Ulangi kata sandi</label><input id="confirmPassword" type="password" autocomplete="new-password" placeholder="Ulangi kata sandi"></div>
 <button id="loginBtn" class="full">Masuk</button>
 <button id="switchAuth" class="full secondary" type="button">Belum punya akun? Daftar sebagai kurir</button>
+<button id="resendEmail" class="full secondary" type="button">Kirim ulang email konfirmasi</button>
 <div id="loginMsg" class="msg"></div>
 </section>
 <section id="appPanel" class="hidden">
@@ -111,6 +112,15 @@ async function showSession(session){
  currentUser=user;$('courierName').textContent=profile.full_name||'Mitra Kurir';$('courierEmail').textContent=user.email||'';
  $('loginPanel').classList.add('hidden');$('appPanel').classList.remove('hidden');await refresh();
 }
+$('resendEmail').onclick=async()=>{
+ const email=$('email').value.trim();
+ if(!email){message('loginMsg','Masukkan email yang didaftarkan terlebih dahulu.');return;}
+ $('resendEmail').disabled=true;message('loginMsg','Mengirim ulang email konfirmasi…');
+ const {error}=await db.auth.resend({type:'signup',email,options:{emailRedirectTo:'https://alittihad01.github.io/kurir-masija-dashboard/kurir.html'}});
+ $('resendEmail').disabled=false;
+ if(error){message('loginMsg','Gagal mengirim ulang: '+error.message);return;}
+ message('loginMsg','Email konfirmasi baru sudah diminta. Buka email terbaru dan tekan Confirm email address.');
+};
 $('switchAuth').onclick=()=>{authMode=authMode==='login'?'signup':'login';$('signupFields').classList.toggle('hidden',authMode!=='signup');$('confirmField').classList.toggle('hidden',authMode!=='signup');$('authTitle').textContent=authMode==='signup'?'Pendaftaran Mitra Kurir':'Masuk Akun Kurir';$('authIntro').textContent=authMode==='signup'?'Isi data dengan benar. Akun akan menunggu aktivasi Owner/Admin.':'Gunakan email dan kata sandi akun kurir Anda.';$('loginBtn').textContent=authMode==='signup'?'Daftar Sekarang':'Masuk';$('switchAuth').textContent=authMode==='signup'?'Sudah punya akun? Masuk':'Belum punya akun? Daftar sebagai kurir';message('loginMsg','');};
 $('loginBtn').onclick=async()=>{
  if(authMode==='signup'){
