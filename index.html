@@ -61,13 +61,13 @@ async function loadCourierApplications(){
 async function reviewCourierApplication(app,decision,button){
  const action=decision==='approved'?'menyetujui':'menolak';
  if(!confirm('Apakah Anda yakin '+action+' pendaftaran '+app.full_name+'?'))return;
- button.disabled=true;
- if(decision==='approved'){
-  const {error:roleError}=await db.rpc('atur_peran_pengguna',{p_user_id:app.user_id,p_role_baru:'courier'});
-  if(roleError){alert('Gagal mengaktifkan peran kurir: '+roleError.message);button.disabled=false;return;}
+ button.disabled=true;button.textContent='Memproses…';
+ const {error}=await db.rpc('review_courier_application',{p_application_id:app.id,p_decision:decision});
+ if(error){
+  alert('Belum berhasil memproses pendaftaran: '+error.message);
+  button.disabled=false;button.textContent=decision==='approved'?'Setujui':'Tolak';
+  return;
  }
- const {error}=await db.from('courier_applications').update({status:decision,reviewed_by:currentUser.id,reviewed_at:new Date().toISOString()}).eq('id',app.id);
- if(error){alert('Peran mungkin sudah berubah, tetapi status pendaftaran gagal diperbarui: '+error.message);button.disabled=false;return;}
  alert(decision==='approved'?'Pendaftaran disetujui. Akun kini aktif sebagai Kurir.':'Pendaftaran ditolak.');
  await loadCourierApplications();await loadPeople();
 }
