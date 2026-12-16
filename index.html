@@ -75,6 +75,7 @@ async function reviewCourierApplication(app,decision,button){
   if(authError || !authData.user) throw new Error('Token login Owner tidak valid. Silakan login ulang.');
   if(authData.user.id!==currentUser?.id) throw new Error('Akun yang aktif berubah. Silakan keluar dan login kembali sebagai Owner.');
   message('courierAppsMsg','Sesi Owner terverifikasi. Mengirim persetujuan…');
+  db.rest.headers['Authorization']='Bearer '+sessionData.session.access_token;
   const {error}=await db.rpc('review_courier_application',{p_application_id:app.id,p_decision:decision});
   if(error) throw error;
  } catch(error) {
