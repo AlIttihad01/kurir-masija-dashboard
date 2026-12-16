@@ -12,7 +12,11 @@
 <header><h1>KURIR MASIJA</h1><p>MSA GROUP · Aplikasi Mitra Kurir</p></header>
 <main>
 <section id="loginPanel" class="panel login">
-<h2>Masuk Akun Kurir</h2><p class="muted" style="text-align:center">Gunakan email dan kata sandi akun yang telah diaktifkan sebagai kurir.</p>
+<h2 id="authTitle">Masuk Akun Kurir</h2><p class="muted" style="text-align:center" id="authIntro">Gunakan email dan kata sandi akun kurir Anda.</p>
+<div id="signupFields" class="hidden">
+<label for="fullName">Nama lengkap</label><input id="fullName" type="text" autocomplete="name" placeholder="Nama lengkap">
+<label for="phone">Nomor WhatsApp</label><input id="phone" type="tel" autocomplete="tel" placeholder="08xxxxxxxxxx">
+</div>
 <label for="email">Email</label><input id="email" type="email" autocomplete="username" placeholder="nama@email.com">
 <label for="password">Kata sandi</label><input id="password" type="password" autocomplete="current-password" placeholder="Kata sandi">
 <button id="loginBtn" class="full">Masuk</button><div id="loginMsg" class="msg"></div>
@@ -31,7 +35,7 @@ const SUPABASE_KEY='sb_publishable_wU7FaFYoXEfD8z9xYiomhw_NqxHqG6r';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 const money=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n||0));
-let currentUser=null, currentTab='available', available=[], mine=[];
+let currentUser=null, currentTab='available', available=[], mine=[], authMode='login';
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function message(el,msg){$(el).textContent=msg||''}
 function setTab(tab){currentTab=tab;$('availableTab').classList.toggle('active',tab==='available');$('mineTab').classList.toggle('active',tab==='mine');render();}
@@ -104,7 +108,25 @@ async function showSession(session){
  currentUser=user;$('courierName').textContent=profile.full_name||'Mitra Kurir';$('courierEmail').textContent=user.email||'';
  $('loginPanel').classList.add('hidden');$('appPanel').classList.remove('hidden');await refresh();
 }
+$('switchAuth').onclick=()=>{authMode=authMode==='login'?'signup':'login';$('signupFields').classList.toggle('hidden',authMode!=='signup');$('confirmField').classList.toggle('hidden',authMode!=='signup');$('authTitle').textContent=authMode==='signup'?'Pendaftaran Mitra Kurir':'Masuk Akun Kurir';$('authIntro').textContent=authMode==='signup'?'Isi data dengan benar. Akun akan menunggu aktivasi Owner/Admin.':'Gunakan email dan kata sandi akun kurir Anda.';$('loginBtn').textContent=authMode==='signup'?'Daftar Sekarang':'Masuk';$('switchAuth').textContent=authMode==='signup'?'Sudah punya akun? Masuk':'Belum punya akun? Daftar sebagai kurir';message('loginMsg','');};
 $('loginBtn').onclick=async()=>{
+ if(authMode==='signup'){
+  const fullName=$('fullName').value.trim(),phone=$('phone').value.trim(),email=$('email').value.trim(),password=$('password').value,confirm=$('confirmPassword').value;
+  if(!fullName||!phone||!email||!password){message('loginMsg','Lengkapi nama, nomor WhatsApp, email, dan kata sandi.');return;}
+  if(password.length<8){message('loginMsg','Kata sandi minimal 8 karakter.');return;}
+  if(password!==confirm){message('loginMsg','Ulangi kata sandi belum sama.');return;}
+  $('loginBtn').disabled=true;message('loginMsg','Mengirim pendaftaran…');
+  const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:fullName,phone}}});
+  $('loginBtn').disabled=false;
+  if(error){message('loginMsg','Pendaftaran gagal: '+error.message);return;}
+  $('password').value='';$('confirmPassword').value='';
+  if(data.session){
+   message('loginMsg','Pendaftaran berhasil. Akun Anda menunggu aktivasi Owner/Admin MSA GROUP. Setelah diaktifkan sebagai Kurir, silakan masuk.');
+  }else{
+   message('loginMsg','Pendaftaran berhasil dikirim. Silakan periksa email untuk konfirmasi akun. Setelah itu, akun menunggu aktivasi Owner/Admin MSA GROUP sebagai Kurir.');
+  }
+  return;
+ }
  message('loginMsg','Memeriksa akun…');$('loginBtn').disabled=true;
  const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
  $('loginBtn').disabled=false;
