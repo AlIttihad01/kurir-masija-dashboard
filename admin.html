@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102b50"><title>Login Admin — KURIR MASIJA</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#f1f5f9;color:#172033;font:15px Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:18px}.panel{width:100%;max-width:420px;background:#fff;border-radius:14px;padding:22px 18px 26px;box-shadow:0 4px 18px #102b5012}h1{text-align:center;color:#102b50;font-size:23px;margin:6px 0 12px}p{text-align:center;color:#64748b;font-size:13px;line-height:1.5;margin:0 0 18px}.brand{text-align:center;font-size:13px;font-weight:bold;letter-spacing:1px;color:#b7791f;margin-bottom:8px}label{display:block;font-weight:bold;margin:13px 0 7px}input{width:100%;padding:13px 12px;border:1px solid #cbd5e1;border-radius:9px;font-size:15px}button{width:100%;margin-top:18px;padding:13px;border:0;border-radius:9px;background:#efa52c;color:#102b50;font-weight:bold;font-size:15px;cursor:pointer}button:disabled{opacity:.6}.msg{margin-top:14px;color:#b45309;font-size:13px;line-height:1.5;white-space:pre-wrap}.foot{text-align:center;margin-top:18px;font-size:12px;color:#64748b}
+</style></head><body><main class="panel"><div class="brand">MSA GROUP</div><h1>Masuk Admin</h1><p>Portal Owner dan Admin KURIR MASIJA. Gunakan akun yang telah diberikan oleh Owner.</p>
+<form id="form"><label for="email">Email</label><input id="email" type="email" autocomplete="username" placeholder="nama@email.com" required><label for="password">Kata sandi</label><input id="password" type="password" autocomplete="current-password" placeholder="Kata sandi" required><button id="submit" type="submit">Masuk Dashboard Admin</button></form><div id="msg" class="msg" role="status"></div><div class="foot">KURIR MASIJA · MSA GROUP</div></main>
+<script>
+const db=window.supabase.createClient('https://eekzdsxqcotkhgdznmwq.supabase.co','sb_publishable_wU7FaFYoXEfD8z9xYiomhw_NqxHqG6r');
+const $=id=>document.getElementById(id);
+$('form').addEventListener('submit',async e=>{
+ e.preventDefault();$('submit').disabled=true;$('msg').textContent='Memeriksa akun…';
+ const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+ if(error){$('msg').textContent='Login gagal: '+error.message;$('submit').disabled=false;return;}
+ const {data:profile,error:profileError}=await db.from('profiles').select('full_name,role').eq('id',data.user.id).single();
+ if(profileError||!profile||!['owner','admin'].includes(profile.role)){
+  await db.auth.signOut();$('msg').textContent='Akun ini belum memiliki akses Owner/Admin. Hubungi Owner MSA GROUP untuk pengaktifan.';$('submit').disabled=false;return;
+ }
+ $('msg').textContent='Login berhasil. Membuka dashboard…';
+ location.href='https://alittihad01.github.io/kurir-masija-dashboard/';
+});
+</script></body></html>
