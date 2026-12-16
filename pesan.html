@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102b50"><title>Pesan Layanan — KURIR MASIJA</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#172033;font:15px Arial,sans-serif}header{background:#102b50;color:#fff;padding:20px 16px;text-align:center}header h1{margin:0;font-size:23px}header p{margin:6px 0 0;color:#dbeafe;font-size:13px}main{max-width:850px;margin:20px auto;padding:0 14px}.panel,.card{background:#fff;border-radius:14px;padding:18px;margin-bottom:14px;box-shadow:0 4px 16px #102b5010}.auth{max-width:430px;margin:32px auto}h2,h3{color:#102b50}label{display:block;font-weight:bold;margin:13px 0 6px}input,select,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;background:white}textarea{min-height:75px;resize:vertical}button{border:0;border-radius:9px;padding:12px 15px;background:#efa52c;color:#102b50;font-weight:bold;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.secondary{background:#e2e8f0;color:#172033}.full{width:100%;margin-top:15px}.hidden{display:none!important}.muted{color:#64748b;font-size:13px;line-height:1.5}.msg{margin-top:12px;color:#9a3412;font-size:13px;white-space:pre-wrap}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.location{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}.location button{font-size:12px;padding:11px}.service-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:9px}.service{border:1px solid #dbe3ed;border-radius:10px;padding:12px;cursor:pointer}.service.selected{border:2px solid #efa52c;background:#fff8e8}.service strong{display:block;color:#102b50}.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.pill{display:inline-block;background:#e2e8f0;border-radius:30px;padding:5px 9px;font-size:12px}.order{border:1px solid #e2e8f0;border-radius:10px;padding:13px;margin-top:10px}.amount{font-size:21px;font-weight:bold;color:#166534}.notice{background:#eff6ff;color:#1e40af;padding:12px;border-radius:9px;font-size:13px;line-height:1.5}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.tabs button{background:#dbeafe}.tabs button.active{background:#102b50;color:white}@media(max-width:600px){.grid{grid-template-columns:1fr}.location{grid-template-columns:1fr}.location button{width:100%}}
+</style></head><body>
+<header><h1>KURIR MASIJA</h1><p>MSA GROUP · Pesan layanan antar dengan mudah</p></header>
+<main>
+<section id="authPanel" class="panel auth">
+<h2 id="authTitle" style="text-align:center">Masuk Pelanggan</h2><p id="authIntro" class="muted" style="text-align:center">Masuk untuk memesan layanan KURIR MASIJA.</p>
+<div id="registerFields" class="hidden"><label for="fullName">Nama lengkap</label><input id="fullName" autocomplete="name" placeholder="Nama lengkap"><label for="phone">Nomor WhatsApp</label><input id="phone" autocomplete="tel" placeholder="08xxxxxxxxxx"></div>
+<label for="email">Email</label><input id="email" type="email" autocomplete="username" placeholder="nama@email.com">
+<label for="password">Kata sandi</label><input id="password" type="password" autocomplete="current-password" placeholder="Minimal 8 karakter">
+<div id="confirmWrap" class="hidden"><label for="confirmPassword">Ulangi kata sandi</label><input id="confirmPassword" type="password" placeholder="Ulangi kata sandi"></div>
+<button id="authBtn" class="full">Masuk</button><button id="switchAuth" class="full secondary" type="button">Belum punya akun? Daftar pelanggan</button><div id="authMsg" class="msg"></div>
+</section>
+<section id="customerApp" class="hidden">
+<div class="panel top"><div><strong id="customerName">Pelanggan</strong><div id="customerEmail" class="muted"></div></div><button id="logoutBtn" class="secondary">Keluar</button></div>
+<div class="tabs"><button id="newOrderTab" class="active">Buat Pesanan</button><button id="historyTab">Riwayat Pesanan</button></div>
+<section id="newOrderPanel" class="panel">
+<h2>Pesan Layanan</h2><p class="muted">Pilih layanan yang dibutuhkan. Tarif ongkos jasa dihitung otomatis berdasarkan jarak dan aturan tarif yang berlaku.</p>
+<h3>1. Pilih layanan</h3><div id="services" class="service-grid">Memuat layanan…</div>
+<h3>2. Lokasi penjemputan</h3>
+<label for="pickupAddress">Alamat lengkap penjemputan</label><textarea id="pickupAddress" placeholder="Nama jalan, nomor rumah, desa/kelurahan, kecamatan"></textarea>
+<div class="grid"><div><label for="pickupLat">Latitude jemput</label><input id="pickupLat" type="number" step="any" placeholder="-4.xxxxxx"></div><div><label for="pickupLng">Longitude jemput</label><input id="pickupLng" type="number" step="any" placeholder="120.xxxxxx"></div></div>
+<button id="getPickup" class="secondary full" type="button">Ambil koordinat lokasi jemput dari HP</button>
+<h3>3. Lokasi tujuan</h3>
+<label for="destinationAddress">Alamat lengkap tujuan</label><textarea id="destinationAddress" placeholder="Nama jalan, nomor rumah, desa/kelurahan, kecamatan"></textarea>
+<div class="grid"><div><label for="destinationLat">Latitude tujuan</label><input id="destinationLat" type="number" step="any" placeholder="-4.xxxxxx"></div><div><label for="destinationLng">Longitude tujuan</label><input id="destinationLng" type="number" step="any" placeholder="120.xxxxxx"></div></div>
+<button id="getDestination" class="secondary full" type="button">Ambil koordinat tujuan dari HP (jika sedang di lokasi)</button>
+<h3>4. Detail pesanan</h3>
+<div class="grid"><div><label for="recipientName">Nama penerima</label><input id="recipientName" placeholder="Nama penerima"></div><div><label for="recipientPhone">Nomor HP penerima</label><input id="recipientPhone" placeholder="08xxxxxxxxxx"></div></div>
+<label for="itemDescription">Barang / pesanan / keterangan</label><input id="itemDescription" placeholder="Contoh: dokumen, makanan, barang belanja">
+<label for="subtotal">Harga barang (jika ada) — Rp</label><input id="subtotal" type="number" min="0" step="1000" value="0">
+<label for="payment">Metode pembayaran</label><select id="payment"><option value="cash">Tunai / Bayar ke kurir</option><option value="bank_transfer">Transfer Bank</option><option value="qris">QRIS</option></select>
+<label for="notes">Catatan tambahan</label><textarea id="notes" placeholder="Catatan untuk kurir (opsional)"></textarea>
+<div class="notice">Ongkos jasa dihitung oleh sistem setelah pesanan dikirim. Pembagian ongkos jasa tetap: MSA Group 13%, Admin 7%, Kurir 80%. Harga barang bukan dasar pembagian komisi.</div>
+<button id="submitOrder" class="full">Kirim Pesanan</button><div id="orderMsg" class="msg"></div>
+</section>
+<section id="historyPanel" class="panel hidden"><div class="top"><h2>Riwayat Pesanan</h2><button id="reloadHistory" class="secondary">Muat ulang</button></div><div id="historyList" class="muted">Memuat riwayat…</div></section>
+</section></main>
+<script>
+const SUPABASE_URL='https://eekzdsxqcotkhgdznmwq.supabase.co';
+const SUPABASE_KEY='sb_publishable_wU7FaFYoXEfD8z9xYiomhw_NqxHqG6r';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);let authMode='login',user=null,profile=null,services=[],selectedService=null;
+const money=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n||0));
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function showMessage(id,text){$(id).textContent=text||''}
+function setAuthMode(mode){authMode=mode;const signup=mode==='signup';$('registerFields').classList.toggle('hidden',!signup);$('confirmWrap').classList.toggle('hidden',!signup);$('authTitle').textContent=signup?'Daftar Pelanggan':'Masuk Pelanggan';$('authIntro').textContent=signup?'Buat akun pelanggan KURIR MASIJA. Konfirmasi email jika diminta.':'Masuk untuk memesan layanan KURIR MASIJA.';$('authBtn').textContent=signup?'Daftar':'Masuk';$('switchAuth').textContent=signup?'Sudah punya akun? Masuk':'Belum punya akun? Daftar pelanggan';showMessage('authMsg','')}
+$('switchAuth').onclick=()=>setAuthMode(authMode==='login'?'signup':'login');
+$('authBtn').onclick=async()=>{
+ const email=$('email').value.trim(),password=$('password').value;
+ if(authMode==='signup'){
+  const fullName=$('fullName').value.trim(),phone=$('phone').value.trim();
+  if(!fullName||!phone||!email||!password){showMessage('authMsg','Lengkapi nama, WhatsApp, email, dan kata sandi.');return}
+  if(password.length<8){showMessage('authMsg','Kata sandi minimal 8 karakter.');return}
+  if(password!==$('confirmPassword').value){showMessage('authMsg','Ulangi kata sandi belum sama.');return}
+  $('authBtn').disabled=true;showMessage('authMsg','Mengirim pendaftaran…');
+  const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:'https://alittihad01.github.io/kurir-masija-dashboard/pesan.html',data:{full_name:fullName,phone}}});
+  $('authBtn').disabled=false;
+  if(error){showMessage('authMsg','Pendaftaran gagal: '+error.message);return}
+  if(data.session){showMessage('authMsg','Pendaftaran berhasil. Silakan masuk untuk mulai memesan.')}
+  else showMessage('authMsg','Pendaftaran berhasil. Periksa email dan tekan Confirm email address. Setelah konfirmasi, kembali ke halaman ini dan masuk.');
+  return;
+ }
+ $('authBtn').disabled=true;showMessage('authMsg','Memeriksa akun…');
+ const {data,error}=await db.auth.signInWithPassword({email,password});$('authBtn').disabled=false;
+ if(error){showMessage('authMsg','Login gagal: '+error.message);return}
+ await activate(data.user);
+};
+async function activate(u){
+ const {data:p,error}=await db.from('profiles').select('full_name,phone,role').eq('id',u.id).single();
+ if(error){showMessage('authMsg','Gagal membaca profil: '+error.message);return}
+ if(p.role!=='customer'){await db.auth.signOut();showMessage('authMsg','Akun ini bukan akun pelanggan. Gunakan akun pelanggan untuk memesan.');return}
+ user=u;profile=p;$('authPanel').classList.add('hidden');$('customerApp').classList.remove('hidden');$('customerName').textContent=p.full_name||'Pelanggan';$('customerEmail').textContent=u.email||'';await loadServices();await loadHistory();
+}
+async function loadServices(){
+ const {data,error}=await db.from('services').select('id,service_code,service_name,description').eq('is_active',true).order('service_name');
+ if(error){$('services').textContent='Gagal memuat layanan: '+error.message;return}
+ services=data||[];$('services').replaceChildren();
+ services.forEach(s=>{const el=document.createElement('button');el.type='button';el.className='service'+(selectedService?.id===s.id?' selected':'');el.innerHTML='<strong>'+esc(s.service_name)+'</strong><span class="muted">'+esc(s.description||s.service_code)+'</span>';el.onclick=()=>{selectedService=s;loadServices()};$('services').appendChild(el)});
+ if(!selectedService&&services.length){selectedService=services[0];loadServices()}
+}
+function locate(prefix){
+ if(!navigator.geolocation){showMessage('orderMsg','Browser tidak mendukung lokasi GPS. Isi koordinat secara manual.');return}
+ showMessage('orderMsg','Meminta lokasi GPS. Izinkan akses lokasi pada browser jika diminta…');
+ navigator.geolocation.getCurrentPosition(pos=>{$(prefix+'Lat').value=pos.coords.latitude.toFixed(7);$(prefix+'Lng').value=pos.coords.longitude.toFixed(7);showMessage('orderMsg','Koordinat '+(prefix==='pickup'?'penjemputan':'tujuan')+' berhasil diisi.')},err=>showMessage('orderMsg','Lokasi tidak berhasil diambil: '+err.message+'. Isi koordinat secara manual.'),{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+}
+$('getPickup').onclick=()=>locate('pickup');$('getDestination').onclick=()=>locate('destination');
+$('submitOrder').onclick=async()=>{
+ if(!user){showMessage('orderMsg','Silakan masuk kembali.');return}
+ const pickup=$('pickupAddress').value.trim(),dest=$('destinationAddress').value.trim();
+ const plat=Number($('pickupLat').value),plng=Number($('pickupLng').value),dlat=Number($('destinationLat').value),dlng=Number($('destinationLng').value);
+ if(!selectedService){showMessage('orderMsg','Pilih layanan terlebih dahulu.');return}
+ if(!pickup||!dest){showMessage('orderMsg','Alamat penjemputan dan tujuan wajib diisi.');return}
+ if(![$('pickupLat').value,$('pickupLng').value,$('destinationLat').value,$('destinationLng').value].every(x=>x.trim()!=='')||![plat,plng,dlat,dlng].every(Number.isFinite)){showMessage('orderMsg','Koordinat jemput dan tujuan wajib diisi. Gunakan tombol GPS atau isi manual.');return}
+ const subtotal=Number($('subtotal').value||0);if(subtotal<0){showMessage('orderMsg','Harga barang tidak valid.');return}
+ if(!confirm('Kirim pesanan '+selectedService.service_name+' sekarang?'))return;
+ $('submitOrder').disabled=true;showMessage('orderMsg','Mengirim pesanan dan menghitung ongkos jasa…');
+ const {data,error}=await db.rpc('buat_pesanan',{
+  p_service_id:selectedService.id,p_pickup_address:pickup,p_destination_address:dest,
+  p_recipient_name:$('recipientName').value.trim()||null,p_recipient_phone:$('recipientPhone').value.trim()||null,
+  p_item_description:$('itemDescription').value.trim()||null,p_product_subtotal:subtotal,
+  p_payment_method:$('payment').value,p_notes:$('notes').value.trim()||null,
+  p_pickup_latitude:plat,p_pickup_longitude:plng,p_destination_latitude:dlat,p_destination_longitude:dlng
+ });
+ $('submitOrder').disabled=false;
+ if(error){showMessage('orderMsg','Pesanan gagal dibuat: '+error.message);return}
+ showMessage('orderMsg','Pesanan berhasil dibuat! Nomor: '+data.order_number+' | Ongkos jasa: '+money(data.service_fee)+' | Total: '+money(data.total_amount));
+ $('pickupAddress').value='';$('destinationAddress').value='';$('pickupLat').value='';$('pickupLng').value='';$('destinationLat').value='';$('destinationLng').value='';$('recipientName').value='';$('recipientPhone').value='';$('itemDescription').value='';$('subtotal').value='0';$('notes').value='';
+ await loadHistory();
+};
+async function loadHistory(){
+ if(!user)return;$('historyList').textContent='Memuat riwayat…';
+ const {data,error}=await db.from('orders').select('id,order_number,status,service_fee,total_amount,payment_method,pickup_address,destination_address,created_at,services(service_name)').eq('customer_id',user.id).order('created_at',{ascending:false}).limit(100);
+ if(error){$('historyList').textContent='Gagal memuat riwayat: '+error.message;return}
+ if(!data?.length){$('historyList').innerHTML='<div class="muted">Belum ada pesanan.</div>';return}
+ $('historyList').replaceChildren();
+ data.forEach(o=>{const d=document.createElement('div');d.className='order';d.innerHTML='<div class="top"><strong>'+esc(o.order_number)+'</strong><span class="pill">'+esc(o.status)+'</span></div><p class="muted">'+esc(o.services?.service_name||'Layanan')+' · '+(o.created_at?new Date(o.created_at).toLocaleString('id-ID'):'')+'</p><p class="muted">Jemput: '+esc(o.pickup_address)+'</p><p class="muted">Tujuan: '+esc(o.destination_address)+'</p><strong>'+money(o.total_amount)+'</strong>'; $('historyList').appendChild(d)});
+}
+$('newOrderTab').onclick=()=>{$('newOrderTab').classList.add('active');$('historyTab').classList.remove('active');$('newOrderPanel').classList.remove('hidden');$('historyPanel').classList.add('hidden')};
+$('historyTab').onclick=()=>{$('historyTab').classList.add('active');$('newOrderTab').classList.remove('active');$('historyPanel').classList.remove('hidden');$('newOrderPanel').classList.add('hidden');loadHistory()};
+$('reloadHistory').onclick=loadHistory;$('logoutBtn').onclick=async()=>{await db.auth.signOut();user=null;$('customerApp').classList.add('hidden');$('authPanel').classList.remove('hidden');showMessage('authMsg','Anda telah keluar.')};
+db.auth.onAuthStateChange((event,session)=>{if(session&&!user)setTimeout(()=>activate(session.user),0)});
+(async()=>{const {data:{session}}=await db.auth.getSession();if(session)await activate(session.user)})();
+</script></body></html>
