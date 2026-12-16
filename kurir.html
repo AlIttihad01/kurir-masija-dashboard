@@ -18,8 +18,11 @@
 <label for="phone">Nomor WhatsApp</label><input id="phone" type="tel" autocomplete="tel" placeholder="08xxxxxxxxxx">
 </div>
 <label for="email">Email</label><input id="email" type="email" autocomplete="username" placeholder="nama@email.com">
-<label for="password">Kata sandi</label><input id="password" type="password" autocomplete="current-password" placeholder="Kata sandi">
-<button id="loginBtn" class="full">Masuk</button><div id="loginMsg" class="msg"></div>
+<label for="password">Kata sandi</label><input id="password" type="password" autocomplete="new-password" placeholder="Minimal 8 karakter">
+<div id="confirmField" class="hidden"><label for="confirmPassword">Ulangi kata sandi</label><input id="confirmPassword" type="password" autocomplete="new-password" placeholder="Ulangi kata sandi"></div>
+<button id="loginBtn" class="full">Masuk</button>
+<button id="switchAuth" class="full secondary" type="button">Belum punya akun? Daftar sebagai kurir</button>
+<div id="loginMsg" class="msg"></div>
 </section>
 <section id="appPanel" class="hidden">
 <div class="panel top"><div><strong id="courierName">Mitra Kurir</strong><div class="muted" id="courierEmail"></div></div><button id="logoutBtn" class="secondary">Keluar</button></div>
