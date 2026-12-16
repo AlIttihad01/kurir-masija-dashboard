@@ -75,9 +75,14 @@ async function reviewCourierApplication(app,decision,button){
   if(authError || !authData.user) throw new Error('Token login Owner tidak valid. Silakan login ulang.');
   if(authData.user.id!==currentUser?.id) throw new Error('Akun yang aktif berubah. Silakan keluar dan login kembali sebagai Owner.');
   message('courierAppsMsg','Sesi Owner terverifikasi. Mengirim persetujuan…');
-  db.rest.headers['Authorization']='Bearer '+sessionData.session.access_token;
-  const {error}=await db.rpc('review_courier_application',{p_application_id:app.id,p_decision:decision});
-  if(error) throw error;
+  const approvalDb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+   auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},
+   global:{headers:{Authorization:'Bearer '+sessionData.session.access_token}}
+  });
+  const {data:approvalData,error:approvalError}=await approvalDb.rpc('review_courier_application',{
+   p_application_id:app.id,p_decision:decision
+  });
+  if(approvalError) throw approvalError;
  } catch(error) {
   message('courierAppsMsg','Gagal: '+(error.message||error));
   alert('Belum berhasil memproses pendaftaran: '+(error.message||error));
