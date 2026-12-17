@@ -61,35 +61,28 @@ async function loadCourierApplications(){
 async function reviewCourierApplication(app,decision,button){
  const action=decision==='approved'?'menyetujui':'menolak';
  if(!confirm('Apakah Anda yakin '+action+' pendaftaran '+app.full_name+'?'))return;
- const ownerPassword=prompt('Untuk keamanan, masukkan ulang kata sandi akun Owner ('+(currentUser?.email||'')+'). Kata sandi tidak disimpan.');
- if(ownerPassword===null)return;
- if(!ownerPassword){alert('Kata sandi Owner wajib diisi.');return;}
- button.disabled=true;button.textContent='Memproses…';message('courierAppsMsg','Memverifikasi ulang akun Owner…');
- let approvalDb=null;
+ button.disabled=true;button.textContent='Memproses…';message('courierAppsMsg','Memeriksa sesi Owner…');
  try{
-  approvalDb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
-   auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}
-  });
-  const {data:loginData,error:loginError}=await approvalDb.auth.signInWithPassword({
-   email:currentUser.email,password:ownerPassword
-  });
-  if(loginError)throw new Error('Verifikasi Owner gagal: '+loginError.message);
-  if(!loginData.user||loginData.user.id!==currentUser.id)throw new Error('Akun yang diverifikasi bukan akun Owner yang sedang membuka Dashboard.');
-  message('courierAppsMsg','Akun Owner terverifikasi. Memproses keputusan…');
-  const {error:approvalError}=await approvalDb.rpc('review_courier_application',{
+  // Gunakan sesi login Dashboard yang sedang aktif. Fungsi SQL memvalidasi auth.uid()
+  // dan role Owner di sisi database; tidak perlu membuat client/login kedua.
+  const {data:sessionData,error:sessionError}=await db.auth.getSession();
+  const session=sessionData?.session;
+  if(sessionError)throw sessionError;
+  if(!session||session.user.id!==currentUser?.id)throw new Error('Sesi Owner tidak aktif. Silakan keluar lalu login kembali.');
+  if(currentRole!=='owner')throw new Error('Hanya Owner yang dapat menyetujui atau menolak pendaftaran kurir.');
+  message('courierAppsMsg','Sesi Owner aktif. Memproses keputusan…');
+  const {error:approvalError}=await db.rpc('review_courier_application',{
    p_application_id:app.id,p_decision:decision
   });
   if(approvalError)throw approvalError;
+  alert(decision==='approved'?'Pendaftaran disetujui. Akun kini aktif sebagai Kurir.':'Pendaftaran ditolak.');
+  await loadCourierApplications();await loadPeople();
  }catch(error){
   message('courierAppsMsg','Gagal: '+(error.message||error));
   alert('Belum berhasil memproses pendaftaran: '+(error.message||error));
+ }finally{
   button.disabled=false;button.textContent=decision==='approved'?'Setujui':'Tolak';
-  if(approvalDb)await approvalDb.auth.signOut();
-  return;
  }
- if(approvalDb)await approvalDb.auth.signOut();
- alert(decision==='approved'?'Pendaftaran disetujui. Akun kini aktif sebagai Kurir.':'Pendaftaran ditolak.');
- await loadCourierApplications();await loadPeople();
 }
 async function loadPeople(){message('peopleMsg','Memuat pengguna...');const {data,error}=await db.from('profiles').select('id,full_name,phone,role,created_at').order('created_at',{ascending:false}).limit(500);if(error){message('peopleMsg','Gagal memuat pengguna: '+error.message);return}profilesCache=data||[];$('peopleRows').replaceChildren();profilesCache.forEach(x=>row($('peopleRows'),[x.full_name,x.phone,x.role,x.created_at?new Date(x.created_at).toLocaleDateString('id-ID'):'—']));$('courierCount').textContent=profilesCache.filter(x=>x.role==='courier').length;message('peopleMsg',profilesCache.length+' pengguna.')}
 function renderCouriers(){const couriers=profilesCache.filter(p=>p.role==='courier');$('courierRows').replaceChildren();couriers.forEach(c=>{const assigned=ordersCache.filter(o=>o.courier_id===c.id),done=assigned.filter(o=>o.status==='delivered'),fee=done.reduce((s,o)=>s+Number(o.service_fee||0),0),earning=done.reduce((s,o)=>s+Number(o.courier_earning||0),0);row($('courierRows'),[c.full_name,c.phone,assigned.length,done.length,money(fee),money(earning)])});message('couriersMsg',couriers.length+' mitra kurir terdaftar. Kinerja dihitung dari data pesanan yang tersedia.')}
